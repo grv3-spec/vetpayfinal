@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Companions Veterinary Center — SmartPaws</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="style.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div class="app">
+
+<!-- ══════ NAVBAR (hidden until login) ══════ -->
+<nav class="navbar" id="navbar" style="display:none">
+  <div class="nav-left">
+    <div class="nav-logo">🐾</div>
+    <span class="nav-title">Companions Veterinary Center</span>
+  </div>
+  <div class="nav-right">
+    <span class="nav-role-badge" id="nav-role-badge">Receptionist</span>
+    <span class="nav-user" id="nav-username">👤</span>
+    <button class="help-btn" onclick="showHelp()" title="Help">?</button>
+    <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+  </div>
+</nav>
+
+<!-- ══════ SCREEN: LOGIN ══════ -->
+<div id="screen-login" class="screen active">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">🐾</div>
+      <div class="login-brand">Companions Veterinary Center</div>
+      <div class="login-sub">SmartPaws — Payment &amp; Billing System</div>
+      <div class="login-form">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="login-user" placeholder="Enter username" autocomplete="username"/>
+          <div class="login-hint">Staff login: <strong>gio1</strong></div>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="text" id="login-pass" placeholder="Enter password"/>
+          <div class="login-hint">Password: <strong>vet123</strong></div>
+        </div>
+        <div class="login-error" id="login-error"></div>
+        <button class="login-btn" onclick="doLogin()">Sign In →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: RECEPTIONIST HOME ══════ -->
+<div id="screen-home" class="screen">
+  <div class="screen-inner">
+    <h2 class="screen-heading">Main Menu</h2>
+    <p class="screen-subhead">Select a patient below to begin processing their payment.</p>
+    <div class="menu-grid">
+      <button class="menu-card active-card" onclick="goTo('screen-home')">
+        <div class="menu-icon">💳</div><span>Process Payment</span>
+      </button>
+      <button class="menu-card" onclick="goTo('screen-search')">
+        <div class="menu-icon">🔍</div><span>Find Patient</span>
+      </button>
+      <button class="menu-card" onclick="openSummary()">
+        <div class="menu-icon">🗒️</div><span>Today\'s Summary</span>
+      </button>
+    </div>
+
+    <div class="section-heading">Patients Awaiting Payment</div>
+    <div class="search-bar-wrap">
+      <input type="text" placeholder="Search by client or pet name…" oninput="filterPatients(this.value)"/>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Client Name</th><th>Pet</th><th>Breed / Species</th><th>Amount Due</th><th>Status</th></tr></thead>
+        <tbody id="patient-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: FIND PATIENT ══════ -->
+<div id="screen-search" class="screen">
+  <div class="screen-inner">
+    <h2 class="screen-heading">Find Patient</h2>
+    <p class="screen-subhead">Search the full patient directory by client name or pet name.</p>
+    <div class="search-bar-wrap">
+      <input type="text" placeholder="Enter client or pet name…" oninput="filterSearch(this.value)"/>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Client</th><th>Pet</th><th>Species</th><th>Last Visit</th><th>Status</th></tr></thead>
+        <tbody id="search-tbody"></tbody>
+      </table>
+    </div>
+    <div class="btn-row"><button class="btn-secondary" onclick="goTo('screen-home')">← Back</button></div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: INVOICE REVIEW — Step 1 of 3 (Receptionist) ══════ -->
+<div id="screen-invoice" class="screen">
+  <div class="screen-inner">
+    <div class="progress-bar-wrap">
+      <div class="progress-label">Step 1 of 3 — Receptionist: Review Invoice</div>
+      <div class="progress-track"><div class="progress-fill" style="width:33%"></div></div>
+    </div>
+
+    <div class="patient-banner">
+      <div class="banner-item"><div class="blabel">Client</div><div class="bval" id="inv-client">—</div></div>
+      <div class="banner-item"><div class="blabel">Pet</div><div class="bval" id="inv-pet">—</div></div>
+      <div class="banner-item"><div class="blabel">Visit Date</div><div class="bval" id="inv-date">—</div></div>
+      <div class="banner-item"><div class="blabel">Total Due</div><div class="bval amount" id="inv-total">—</div></div>
+    </div>
+
+    <div class="pet-card">
+      <div class="pet-avatar" id="inv-pet-emoji">🐶</div>
+      <div class="pet-info">
+        <div class="pet-name" id="inv-pet-name">—</div>
+        <div class="pet-meta" id="inv-pet-meta">—</div>
+      </div>
+    </div>
+
+    <div class="section-heading">Services Rendered</div>
+    <div class="invoice-box">
+      <div class="invoice-header"><span>Service / Treatment</span><span>Amount</span></div>
+      <div id="inv-lines"></div>
+      <div class="invoice-total"><span>Total Due</span><strong id="inv-total-bottom">$0.00</strong></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goTo('screen-home')">← Cancel</button>
+      <button class="btn-primary" onclick="goTo('screen-payment-method')">Proceed to Payment →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: SELECT PAYMENT METHOD — Step 2 of 3 (Receptionist) ══════ -->
+<div id="screen-payment-method" class="screen">
+  <div class="screen-inner">
+    <div class="progress-bar-wrap">
+      <div class="progress-label">Step 2 of 3 — Receptionist: Select Payment Method</div>
+      <div class="progress-track"><div class="progress-fill" style="width:66%"></div></div>
+    </div>
+
+    <div class="patient-banner">
+      <div class="banner-item"><div class="blabel">Client</div><div class="bval" id="pm-client">—</div></div>
+      <div class="banner-item"><div class="blabel">Pet</div><div class="bval" id="pm-pet">—</div></div>
+      <div class="banner-item"><div class="blabel">Total Due</div><div class="bval amount" id="pm-amount">—</div></div>
+    </div>
+
+    <div class="section-heading" style="text-align:center;margin-bottom:14px;">How will the client be paying?</div>
+    <div class="method-grid">
+      <button class="method-card selected" id="btn-card" onclick="selectMethod('card')">
+        <div class="method-icon">💳</div><span>Credit / Debit Card</span>
+      </button>
+      <button class="method-card" id="btn-cash" onclick="selectMethod('cash')">
+        <div class="method-icon">💵</div><span>Cash</span>
+      </button>
+      <button class="method-card" id="btn-check" onclick="selectMethod('check')">
+        <div class="method-icon">🖊️</div><span>Check</span>
+      </button>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goTo('screen-invoice')">← Back</button>
+      <button class="btn-primary" onclick="goToPaymentEntry()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: HANDOFF TO CLIENT ══════ -->
+<div id="screen-handoff" class="screen">
+  <div class="screen-inner" style="text-align:center;">
+    <div style="font-size:64px;margin:16px 0 12px;">🔄</div>
+    <h2 class="screen-heading" style="text-align:center;">Please Hand the Device to the Client</h2>
+    <p class="screen-subhead" style="text-align:center;max-width:400px;margin:0 auto 28px;">The receptionist portion is complete. Ask <strong id="handoff-client">the client</strong> to enter their payment details.</p>
+
+    <div style="background:var(--blue-pale);border:2px solid var(--blue-light);border-radius:12px;padding:24px 28px;display:inline-block;margin-bottom:28px;min-width:280px;">
+      <div style="font-size:40px;margin-bottom:10px;" id="handoff-method-icon">💳</div>
+      <div style="font-size:16px;font-weight:700;color:var(--blue);margin-bottom:6px;" id="handoff-method-label">Credit/Debit Card</div>
+      <div style="font-size:13px;color:var(--gray-500);margin-bottom:14px;" id="handoff-method-note">They will need to enter their card number, expiration date, and CVV.</div>
+      <div style="font-size:13px;color:var(--gray-700);">Amount to charge: <strong style="font-size:18px;color:var(--blue);font-family:'JetBrains Mono',monospace;" id="handoff-amount">$0.00</strong></div>
+    </div>
+
+    <div style="background:#fefce8;border:1.5px solid #fde68a;border-radius:10px;padding:14px 20px;margin-bottom:28px;text-align:left;display:flex;gap:10px;align-items:flex-start;">
+      <span style="font-size:18px;flex-shrink:0;">⚠️</span>
+      <span style="font-size:13px;color:#78350f;">Do <strong>not</strong> proceed until you have handed the device directly to the client. Their payment information is private.</span>
+    </div>
+
+    <div class="btn-row" style="justify-content:center;gap:16px;">
+      <button class="btn-secondary" onclick="goTo('screen-payment-method')">← Back</button>
+      <button class="btn-primary" onclick="handoffContinue()">Client is Ready → Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: CARD PAYMENT — Step 3 of 3 (Client enters card) ══════ -->
+<div id="screen-card" class="screen">
+  <div class="screen-inner">
+    <div class="progress-bar-wrap">
+      <div class="progress-label">Step 3 of 3 — Client: Enter Card Details</div>
+      <div class="progress-track"><div class="progress-fill" style="width:90%"></div></div>
+    </div>
+
+    <!-- Role handoff notice -->
+    <div class="role-handoff">
+      <div class="rh-icon">🔄</div>
+      <div>
+        <div class="rh-title">Hand terminal to client</div>
+        <div class="rh-sub">Ask the client to enter their card information below to complete payment.</div>
+      </div>
+    </div>
+
+    <div class="patient-banner">
+      <div class="banner-item"><div class="blabel">Client</div><div class="bval" id="card-client">—</div></div>
+      <div class="banner-item"><div class="blabel">Pet</div><div class="bval" id="card-pet">—</div></div>
+      <div class="banner-item"><div class="blabel">Charge Amount</div><div class="bval amount" id="card-amount">—</div></div>
+    </div>
+
+    <div class="section-heading">Your Card Details</div>
+    <div class="fgroup">
+      <label>Card Number <span class="req">*</span></label>
+      <input type="text" id="card-number" maxlength="19" placeholder="1234 5678 9012 3456" oninput="formatCardNumber(this)"/>
+      <span class="field-error" id="err-card-number"></span>
+    </div>
+    <div class="form-row">
+      <div class="fgroup">
+        <label>Expiration (MM/YY) <span class="req">*</span></label>
+        <input type="text" id="card-exp" maxlength="5" placeholder="MM/YY" oninput="formatExpiry(this)"/>
+        <span class="field-error" id="err-card-exp"></span>
+      </div>
+      <div class="fgroup">
+        <label>CVV <span class="req">*</span></label>
+        <input type="text" id="card-cvv" maxlength="3" placeholder="123"/>
+        <span class="field-error" id="err-card-cvv"></span>
+      </div>
+    </div>
+    <div class="spinner-row" id="card-spinner" style="display:none">
+      <div class="spinner"></div><span>Processing payment…</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goTo('screen-payment-method')">← Back</button>
+      <button class="btn-primary" onclick="submitCard()">✓ Submit Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: CASH PAYMENT — Step 3 of 3 (Receptionist collects) ══════ -->
+<div id="screen-cash" class="screen">
+  <div class="screen-inner">
+    <div class="progress-bar-wrap">
+      <div class="progress-label">Step 3 of 3 — Receptionist: Collect Cash</div>
+      <div class="progress-track"><div class="progress-fill" style="width:90%"></div></div>
+    </div>
+
+    <div class="patient-banner">
+      <div class="banner-item"><div class="blabel">Client</div><div class="bval" id="cash-client">—</div></div>
+      <div class="banner-item"><div class="blabel">Pet</div><div class="bval" id="cash-pet">—</div></div>
+      <div class="banner-item"><div class="blabel">Amount Due</div><div class="bval amount" id="cash-amount">—</div></div>
+    </div>
+
+    <div class="section-heading">Cash Collection</div>
+    <div class="fgroup">
+      <label>Amount Tendered by Client <span class="req">*</span></label>
+      <input type="number" id="cash-tendered" placeholder="0.00" min="0" step="0.01" oninput="calcChange()"/>
+      <span class="field-error" id="err-cash"></span>
+    </div>
+    <div class="change-display">
+      <span>Change Due to Client:</span>
+      <strong id="change-due">$0.00</strong>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goTo('screen-payment-method')">← Back</button>
+      <button class="btn-primary" onclick="submitCash()">✓ Confirm Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: CHECK PAYMENT — Step 3 of 3 (Client enters check info) ══════ -->
+<div id="screen-check" class="screen">
+  <div class="screen-inner">
+    <div class="progress-bar-wrap">
+      <div class="progress-label">Step 3 of 3 — Client: Enter Check Details</div>
+      <div class="progress-track"><div class="progress-fill" style="width:90%"></div></div>
+    </div>
+
+    <!-- Role handoff notice -->
+    <div class="role-handoff">
+      <div class="rh-icon">🔄</div>
+      <div>
+        <div class="rh-title">Client: please provide your check information</div>
+        <div class="rh-sub">Enter the routing and account numbers from the bottom of your check.</div>
+      </div>
+    </div>
+
+    <div class="patient-banner">
+      <div class="banner-item"><div class="blabel">Client</div><div class="bval" id="check-client">—</div></div>
+      <div class="banner-item"><div class="blabel">Pet</div><div class="bval" id="check-pet">—</div></div>
+      <div class="banner-item"><div class="blabel">Amount Due</div><div class="bval amount" id="check-amount">—</div></div>
+    </div>
+
+    <div class="section-heading">Check Information</div>
+    <div class="fgroup">
+      <label>Routing Number <span class="req">*</span> <button class="tip-btn" onclick="showTip('routing')">?</button></label>
+      <input type="text" id="check-routing" maxlength="9" placeholder="9-digit routing number"/>
+      <span class="field-error" id="err-routing"></span>
+    </div>
+    <div class="fgroup">
+      <label>Account Number <span class="req">*</span> <button class="tip-btn" onclick="showTip('account')">?</button></label>
+      <input type="text" id="check-account" maxlength="17" placeholder="Account number"/>
+      <span class="field-error" id="err-account"></span>
+    </div>
+    <div class="tip-box" id="tip-box" style="display:none"></div>
+
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goTo('screen-payment-method')">← Back</button>
+      <button class="btn-primary" onclick="submitCheck()">✓ Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: RECEIPT / CONFIRMATION ══════ -->
+<div id="screen-confirm" class="screen">
+  <div class="screen-inner">
+    <div class="progress-bar-wrap">
+      <div class="progress-label">Complete</div>
+      <div class="progress-track"><div class="progress-fill complete" style="width:100%"></div></div>
+    </div>
+    <div class="success-icon">✓</div>
+    <h2 class="success-heading">Payment Successful!</h2>
+    <p class="success-sub">The receipt is ready. Print or email a copy for the client.</p>
+
+    <div class="receipt-card">
+      <div class="receipt-section-label">Companions Veterinary Center</div>
+      <div class="receipt-row"><span>Bill ID</span><strong id="conf-bill">—</strong></div>
+      <div class="receipt-row"><span>Date</span><strong id="conf-date">—</strong></div>
+      <div class="receipt-row"><span>Auth Code</span><strong id="conf-auth">—</strong></div>
+
+      <div class="receipt-section-label">Patient &amp; Pet Information</div>
+      <div class="receipt-row"><span>Client Name</span><strong id="conf-client">—</strong></div>
+      <div class="receipt-row"><span>Pet Name</span><strong id="conf-pet">—</strong></div>
+      <div class="receipt-row"><span>Species / Breed</span><strong id="conf-species">—</strong></div>
+      <div class="receipt-row"><span>Veterinarian</span><strong id="conf-vet">—</strong></div>
+
+      <div class="receipt-section-label">Services Rendered</div>
+      <div id="conf-treatments"></div>
+
+      <div class="receipt-section-label">Payment Summary</div>
+      <div class="receipt-row"><span>Payment Method</span><strong id="conf-method">—</strong></div>
+      <div class="receipt-row total-row"><span>Total Charged</span><strong id="conf-amount">—</strong></div>
+      <div class="receipt-row" id="conf-change-row" style="display:none"><span>Change Given</span><strong id="conf-change">—</strong></div>
+    </div>
+
+    <div class="btn-row receipt-btns">
+      <button class="btn-secondary" onclick="printReceipt()">🖨️ Print Receipt</button>
+      <button class="btn-secondary" onclick="openEmailModal()">✉️ Email Receipt</button>
+      <button class="btn-secondary" onclick="downloadPDF()">⬇️ Download PDF</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary full-width" onclick="goHome()">Done → Back to Home</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: ALREADY PAID (read-only) ══════ -->
+<div id="screen-already-paid" class="screen">
+  <div class="screen-inner">
+    <div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:10px;padding:18px 20px;display:flex;align-items:flex-start;gap:12px;margin-bottom:22px;">
+      <div style="font-size:24px;flex-shrink:0;">✅</div>
+      <div>
+        <div style="font-size:15px;font-weight:700;color:#065f46;margin-bottom:3px;">Payment Already Received</div>
+        <div style="font-size:13px;color:#166534;">This account has been paid in full. No further action is needed.</div>
+      </div>
+    </div>
+
+    <div class="patient-banner">
+      <div class="banner-item"><div class="blabel">Client</div><div class="bval" id="paid-client">—</div></div>
+      <div class="banner-item"><div class="blabel">Pet</div><div class="bval" id="paid-pet">—</div></div>
+      <div class="banner-item"><div class="blabel">Visit Date</div><div class="bval" id="paid-date">—</div></div>
+      <div class="banner-item"><div class="blabel">Amount Paid</div><div class="bval amount" id="paid-total">—</div></div>
+    </div>
+
+    <div class="pet-card">
+      <div class="pet-avatar" id="paid-pet-emoji">🐶</div>
+      <div class="pet-info">
+        <div class="pet-name" id="paid-pet-name">—</div>
+        <div class="pet-meta" id="paid-pet-meta">—</div>
+      </div>
+    </div>
+
+    <div class="section-heading">Services Rendered</div>
+    <div class="invoice-box">
+      <div class="invoice-header"><span>Service / Treatment</span><span>Amount</span></div>
+      <div id="paid-lines"></div>
+      <div class="invoice-total"><span>Total Paid</span><strong id="paid-total-bottom">$0.00</strong></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goHome()">← Back to Home</button>
+      <button class="btn-primary" onclick="viewPastReceipt()">🧾 View Receipt</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: PAST RECEIPT (read-only) ══════ -->
+<div id="screen-past-receipt" class="screen">
+  <div class="screen-inner">
+    <div class="success-icon" style="border-color:var(--blue);color:var(--blue);">🧾</div>
+    <h2 class="success-heading" style="margin-bottom:6px;">Receipt on File</h2>
+    <p class="success-sub">This is a copy of the receipt for this visit.</p>
+
+    <div class="receipt-card">
+      <div class="receipt-section-label">Companions Veterinary Center</div>
+      <div class="receipt-row"><span>Bill ID</span><strong id="past-bill">—</strong></div>
+      <div class="receipt-row"><span>Date</span><strong id="past-date">—</strong></div>
+      <div class="receipt-row"><span>Auth Code</span><strong id="past-auth">—</strong></div>
+
+      <div class="receipt-section-label">Patient &amp; Pet Information</div>
+      <div class="receipt-row"><span>Client Name</span><strong id="past-client">—</strong></div>
+      <div class="receipt-row"><span>Pet Name</span><strong id="past-pet">—</strong></div>
+      <div class="receipt-row"><span>Species / Breed</span><strong id="past-species">—</strong></div>
+      <div class="receipt-row"><span>Veterinarian</span><strong id="past-vet">—</strong></div>
+
+      <div class="receipt-section-label">Services Rendered</div>
+      <div id="past-treatments"></div>
+
+      <div class="receipt-section-label">Payment Summary</div>
+      <div class="receipt-row"><span>Payment Method</span><strong id="past-method">—</strong></div>
+      <div class="receipt-row total-row"><span>Total Charged</span><strong id="past-amount">—</strong></div>
+    </div>
+
+    <div class="btn-row receipt-btns">
+      <button class="btn-secondary" onclick="printReceipt()">🖨️ Print Receipt</button>
+      <button class="btn-secondary" onclick="openEmailModal()">✉️ Email Receipt</button>
+      <button class="btn-secondary" onclick="downloadPDF()">⬇️ Download PDF</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goTo('screen-already-paid')">← Back</button>
+      <button class="btn-primary" onclick="goHome()">Done → Home</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN: TODAY'S SUMMARY ══════ -->
+<div id="screen-summary" class="screen">
+  <div class="screen-inner">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+      <div>
+        <h2 class="screen-heading" style="margin-bottom:2px;">Today's Summary</h2>
+        <p class="screen-subhead" style="margin-bottom:0;" id="summary-date">—</p>
+      </div>
+      <button class="btn-secondary" style="margin-top:4px;" onclick="goTo('screen-home')">← Back to Home</button>
+    </div>
+
+    <!-- Stats row -->
+    <div class="summary-stats" style="margin-top:20px;">
+      <div class="stat-card">
+        <div class="stat-label">Total Collected</div>
+        <div class="stat-value green" id="sum-revenue">$0.00</div>
+        <div class="stat-sub">from paid invoices today</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Payments Processed</div>
+        <div class="stat-value blue" id="sum-count">0</div>
+        <div class="stat-sub">completed transactions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Still Pending</div>
+        <div class="stat-value amber" id="sum-pending">0</div>
+        <div class="stat-sub">awaiting payment</div>
+      </div>
+    </div>
+
+    <!-- Pending alert -->
+    <div class="pending-alert" id="sum-pending-alert" style="display:none;">
+      <span style="font-size:20px;">⚠️</span>
+      <span>There are <strong id="sum-pending-names">—</strong> with outstanding balances that have not yet been collected today.</span>
+    </div>
+
+    <!-- Method breakdown -->
+    <div class="section-heading">Payment Method Breakdown</div>
+    <div class="method-breakdown">
+      <div class="method-pill">
+        <div class="mp-icon">💳</div>
+        <div>
+          <div class="mp-label">Card</div>
+          <div class="mp-val" id="sum-card-total">$0.00</div>
+          <div class="mp-count" id="sum-card-count">0 transactions</div>
+        </div>
+      </div>
+      <div class="method-pill">
+        <div class="mp-icon">💵</div>
+        <div>
+          <div class="mp-label">Cash</div>
+          <div class="mp-val" id="sum-cash-total">$0.00</div>
+          <div class="mp-count" id="sum-cash-count">0 transactions</div>
+        </div>
+      </div>
+      <div class="method-pill">
+        <div class="mp-icon">🖊️</div>
+        <div>
+          <div class="mp-label">Check</div>
+          <div class="mp-val" id="sum-check-total">$0.00</div>
+          <div class="mp-count" id="sum-check-count">0 transactions</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transaction log -->
+    <div class="section-heading">Transactions Today</div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Client</th><th>Pet</th><th>Amount</th><th>Method</th><th>Time</th><th>Status</th></tr></thead>
+        <tbody id="sum-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ EMAIL MODAL ══════ -->
+<div class="modal-overlay" id="email-modal">
+  <div class="modal-box">
+    <div class="modal-title">✉️ Email Receipt</div>
+    <div class="modal-sub">Enter the client's email address to send a copy of this receipt.</div>
+    <div class="fgroup">
+      <label>Email Address <span class="req">*</span></label>
+      <input type="email" id="email-input" placeholder="client@example.com"/>
+      <span class="field-error" id="err-email"></span>
+    </div>
+    <div id="email-success" style="display:none;color:var(--green);font-size:13px;font-weight:600;margin-top:8px;">✓ Receipt sent successfully!</div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeEmailModal()">Cancel</button>
+      <button class="btn-primary" onclick="sendEmail()">Send Receipt</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ HELP MODAL ══════ -->
+<div class="modal-overlay" id="help-modal">
+  <div class="modal-box">
+    <div class="modal-title">❓ Navigation Help</div>
+    <div class="modal-sub">Here's a quick guide to using the SmartPaws payment system.</div>
+    <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;color:var(--gray-700);">
+      <div style="display:flex;gap:10px;align-items:flex-start;">
+        <span style="font-size:18px;flex-shrink:0;">🏠</span>
+        <div><strong>Main Menu</strong> — Start here. Shows all patients awaiting payment. Click any row to open their invoice.</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:flex-start;">
+        <span style="font-size:18px;flex-shrink:0;">🔍</span>
+        <div><strong>Find Patient</strong> — Search the full patient directory by client name or pet name.</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:flex-start;">
+        <span style="font-size:18px;flex-shrink:0;">🧾</span>
+        <div><strong>Invoice Review</strong> — Shows the pet's details and all services from this visit. Confirm before proceeding to payment.</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:flex-start;">
+        <span style="font-size:18px;flex-shrink:0;">💳</span>
+        <div><strong>Payment</strong> — Select Card, Cash, or Check. For card and check, you will be prompted to hand the device to the client.</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:flex-start;">
+        <span style="font-size:18px;flex-shrink:0;">✅</span>
+        <div><strong>Paid Patients</strong> — Clicking a paid patient shows a read-only view. Use the <em>View Receipt</em> button to reprint or email their receipt.</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="closeHelp()">Got it</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- end .app -->
+<script src="app.js"></script>
+</body>
+</html>
